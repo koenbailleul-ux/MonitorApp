@@ -57,7 +57,23 @@ public final class MenuBarHoverManager: NSObject {
         
         let menuBarBottomY = screen.visibleFrame.maxY
         let panelW: CGFloat = 310.0
-        let panelH: CGFloat = 245.0
+        
+        let zoomView = MenuBarHoverZoomView(tab: tab)
+        let host: NSHostingView<MenuBarHoverZoomView>
+        if let existingHost = hostingView {
+            existingHost.rootView = zoomView
+            host = existingHost
+        } else {
+            let newHost = NSHostingView(rootView: zoomView)
+            panel.contentView = newHost
+            self.hostingView = newHost
+            host = newHost
+        }
+        
+        host.layoutSubtreeIfNeeded()
+        let fittedHeight = ceil(host.fittingSize.height)
+        let maxH = max(245.0, screen.visibleFrame.height - 16.0)
+        let panelH = min(maxH, max(180.0, fittedHeight))
         
         let targetX = screenRect.midX - (panelW / 2.0)
         let minX = screen.visibleFrame.minX + 8.0
@@ -74,16 +90,6 @@ public final class MenuBarHoverManager: NSObject {
         }
         
         currentTab = tab
-        
-        let zoomView = MenuBarHoverZoomView(tab: tab)
-        if let existingHost = hostingView {
-            existingHost.rootView = zoomView
-        } else {
-            let host = NSHostingView(rootView: zoomView)
-            panel.contentView = host
-            self.hostingView = host
-        }
-        
         panel.setFrame(frame, display: true)
         
         if !isVisible {

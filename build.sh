@@ -45,6 +45,8 @@ mkdir -p "${RESOURCES_DIR}"
 # Collect swift sources
 SOURCES=$(find Sources/MonitorApp -name "*.swift")
 SDK_PATH=$(xcrun --show-sdk-path)
+DEVELOPER_DIR=$(xcode-select -p)
+PLUGIN_PATH="${DEVELOPER_DIR}/Platforms/MacOSX.platform/Developer/usr/lib/swift/host/plugins"
 TMP_DIR=$(mktemp -d /tmp/monitorapp_build.XXXXXX)
 
 echo "⚙️ Compiling Swift sources (Universal 2: arm64 + x86_64)..."
@@ -57,6 +59,7 @@ echo "  -> Compiling for Apple Silicon (arm64)..."
 swiftc -parse-as-library -O \
     -sdk "${SDK_PATH}" \
     -target arm64-apple-macosx14.0 \
+    -plugin-path "${PLUGIN_PATH}" \
     -module-cache-path "${MODULE_CACHE}" \
     ${SOURCES} \
     -o "${ARM64_BIN}"
@@ -66,6 +69,7 @@ echo "  -> Compiling for Intel (x86_64)..."
 swiftc -parse-as-library -O \
     -sdk "${SDK_PATH}" \
     -target x86_64-apple-macosx14.0 \
+    -plugin-path "${PLUGIN_PATH}" \
     -module-cache-path "${MODULE_CACHE}" \
     ${SOURCES} \
     -o "${X86_BIN}"

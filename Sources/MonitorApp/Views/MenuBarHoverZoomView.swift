@@ -107,29 +107,54 @@ public struct MenuBarHoverZoomView: View {
                 BreakdownPill(title: "Idle", value: String(format: "%.1f%%", monitor.cpuStats.idleUsage), valueColor: .primary.opacity(0.85))
             }
             
-            // Mini core activity strip (first 8 cores)
+            // All CPU cores grid (8 per row, same bar size, multiple rows)
             if !monitor.cpuStats.cores.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text("Active Cores (\(monitor.cpuStats.cores.count) Total)")
+                let orderedCores = orderedCPUCores(monitor.cpuStats.cores)
+                let columns = Array(repeating: GridItem(.flexible(), spacing: 4), count: 8)
+                
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(spacing: 6) {
+                        Text("Active Cores (\(orderedCores.count))")
                             .font(.system(size: 10, weight: .bold))
                             .foregroundColor(.primary.opacity(0.90))
+                        
                         Spacer()
+                        
+                        HStack(spacing: 6) {
+                            if monitor.cpuStats.superCount > 0 {
+                                CoreTypeLegendItem(label: "\(monitor.cpuStats.superCount)S", color: CoreType.superCore.color)
+                            }
+                            if monitor.cpuStats.performanceCount > 0 {
+                                CoreTypeLegendItem(label: "\(monitor.cpuStats.performanceCount)P", color: CoreType.performance.color)
+                            }
+                            if monitor.cpuStats.efficiencyCount > 0 {
+                                CoreTypeLegendItem(label: "\(monitor.cpuStats.efficiencyCount)E", color: CoreType.efficiency.color)
+                            }
+                            if monitor.cpuStats.standardCount > 0 {
+                                CoreTypeLegendItem(label: "\(monitor.cpuStats.standardCount)C", color: CoreType.standard.color)
+                            }
+                        }
                     }
                     
-                    HStack(spacing: 4) {
-                        ForEach(monitor.cpuStats.cores.prefix(8)) { core in
-                            GeometryReader { geo in
-                                ZStack(alignment: .bottom) {
-                                    RoundedRectangle(cornerRadius: 2)
-                                        .fill(Color.primary.opacity(0.12))
-                                    
-                                    RoundedRectangle(cornerRadius: 2)
-                                        .fill(coreColor(for: core))
-                                        .frame(height: max(3, CGFloat(core.usage / 100.0) * geo.size.height))
+                    LazyVGrid(columns: columns, spacing: 5) {
+                        ForEach(orderedCores) { core in
+                            VStack(spacing: 2) {
+                                GeometryReader { geo in
+                                    ZStack(alignment: .bottom) {
+                                        RoundedRectangle(cornerRadius: 2)
+                                            .fill(Color.primary.opacity(0.12))
+                                        
+                                        RoundedRectangle(cornerRadius: 2)
+                                            .fill(core.type.color)
+                                            .frame(height: max(3, CGFloat(core.usage / 100.0) * geo.size.height))
+                                    }
                                 }
+                                .frame(height: 20)
+                                
+                                Text(coreTypeShortCode(core.type))
+                                    .font(.system(size: 7.5, weight: .bold, design: .rounded))
+                                    .foregroundColor(core.type.color)
                             }
-                            .frame(height: 20)
                         }
                     }
                 }
@@ -368,13 +393,45 @@ public struct MenuBarHoverZoomView: View {
         }
     }
     
-    private func coreColor(for core: CPUCoreInfo) -> Color {
-        if core.usage > 80 {
-            return .red
-        } else if core.usage > 50 {
-            return .orange
-        } else {
-            return core.type.color
+    private func orderedCPUCores(_ cores: [CPUCoreInfo]) -> [CPUCoreInfo] {
+        let priority: (CoreType) -> Int = { type in
+            switch type {
+            case .superCore: return 0
+            case .performance: return 1
+            case .efficiency: return 2
+            case .standard: return 3
+            }
+        }
+        return cores.sorted {
+            let p0 = priority($0.type)
+            let p1 = priority($1.type)
+            if p0 != p1 { return p0 < p1 }
+            return $0.id < $1.id
+        }
+    }
+    
+    private func coreTypeShortCode(_ type: CoreType) -> String {
+        switch type {
+        case .superCore: return "S"
+        case .performance: return "P"
+        case .efficiency: return "E"
+        case .standard: return "C"
+        }
+    }
+}
+
+private struct CoreTypeLegendItem: View {
+    let label: String
+    let color: Color
+    
+    var body: some View {
+        HStack(spacing: 3) {
+            Circle()
+                .fill(color)
+                .frame(width: 5, height: 5)
+            Text(label)
+                .font(.system(size: 8.5, weight: .bold, design: .rounded))
+                .foregroundColor(.primary.opacity(0.85))
         }
     }
 }
