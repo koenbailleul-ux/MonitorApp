@@ -47,6 +47,12 @@ public final class MenuBarManager: NSObject, ObservableObject, NSMenuDelegate, N
             self?.statusItem.length = newWidth
         }
         
+        statusView.onImageUpdated = { [weak self] image in
+            self?.statusItem.button?.image = image
+        }
+        
+        button.imagePosition = .imageOnly
+        button.imageScaling = .scaleNone
         button.addSubview(statusView)
         statusView.updateLayout()
         statusItem.length = statusView.frame.width

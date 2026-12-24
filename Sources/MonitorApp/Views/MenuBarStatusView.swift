@@ -5,6 +5,7 @@ public final class MenuBarStatusView: NSView {
     public var onSectionClicked: ((InspectorTab, NSRect) -> Void)?
     public var onRightClicked: (() -> Void)?
     public var onSizeChanged: ((CGFloat) -> Void)?
+    public var onImageUpdated: ((NSImage) -> Void)?
     
     // Crucial for NSStatusBarButton coordinate matching
     public override var isFlipped: Bool { true }
@@ -36,21 +37,21 @@ public final class MenuBarStatusView: NSView {
         SystemMonitorService.shared.$cpuStats
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
-                self?.needsDisplay = true
+                self?.refreshImage()
             }
             .store(in: &cancellables)
         
         SystemMonitorService.shared.$memoryStats
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
-                self?.needsDisplay = true
+                self?.refreshImage()
             }
             .store(in: &cancellables)
         
         SystemMonitorService.shared.$networkStats
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
-                self?.needsDisplay = true
+                self?.refreshImage()
             }
             .store(in: &cancellables)
         
@@ -93,14 +94,14 @@ public final class MenuBarStatusView: NSView {
         AppSettings.shared.$cpuColor
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
-                self?.needsDisplay = true
+                self?.refreshImage()
             }
             .store(in: &cancellables)
         
         AppSettings.shared.$highContrastGraph
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
-                self?.needsDisplay = true
+                self?.refreshImage()
             }
             .store(in: &cancellables)
         
@@ -109,7 +110,7 @@ public final class MenuBarStatusView: NSView {
     
     public func setActiveTab(_ tab: InspectorTab?) {
         self.activeSection = tab
-        needsDisplay = true
+        refreshImage()
     }
     
     public override func updateTrackingAreas() {
@@ -170,7 +171,7 @@ public final class MenuBarStatusView: NSView {
             frame = NSRect(x: frame.origin.x, y: frame.origin.y, width: totalW, height: h)
             onSizeChanged?(totalW)
         }
-        needsDisplay = true
+        refreshImage()
     }
     
     private func calculatePillWidth(for style: MenuBarDisplayStyle, textWidth: CGFloat) -> CGFloat {
@@ -189,8 +190,55 @@ public final class MenuBarStatusView: NSView {
         }
     }
     
+    public override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        refreshImage()
+    }
+    
     public override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
+    }
+    
+    public func refreshImage() {
+        let w = max(1.0, bounds.width)
+        let h = max(1.0, bounds.height > 0 ? bounds.height : 22.0)
+        let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2.0
+        let pixelW = max(1, Int(ceil(w * scale)))
+        let pixelH = max(1, Int(ceil(h * scale)))
+        
+        guard let rep = NSBitmapImageRep(
+            bitmapDataPlanes: nil,
+            pixelsWide: pixelW,
+            pixelsHigh: pixelH,
+            bitsPerSample: 8,
+            samplesPerPixel: 4,
+            hasAlpha: true,
+            isPlanar: false,
+            colorSpaceName: .deviceRGB,
+            bytesPerRow: 0,
+            bitsPerPixel: 0
+        ) else { return }
+        rep.size = NSSize(width: w, height: h)
+        
+        NSGraphicsContext.saveGraphicsState()
+        if let ctx = NSGraphicsContext(bitmapImageRep: rep) {
+            NSGraphicsContext.current = ctx
+            let cg = ctx.cgContext
+            cg.translateBy(x: 0, y: h)
+            cg.scaleBy(x: 1, y: -1)
+            effectiveAppearance.performAsCurrentDrawingAppearance {
+                drawAllPills()
+            }
+        }
+        NSGraphicsContext.restoreGraphicsState()
+        
+        let image = NSImage(size: NSSize(width: w, height: h))
+        image.addRepresentation(rep)
+        image.isTemplate = false
+        onImageUpdated?(image)
+    }
+    
+    private func drawAllPills() {
         
         let monitor = SystemMonitorService.shared
         let cpuText = monitor.cpuPercentString
@@ -474,7 +522,7 @@ public final class MenuBarStatusView: NSView {
         
         hoveredSection = newSection
         if hoveredSection != previous {
-            needsDisplay = true
+            refreshImage()
         }
         
         if let window = self.window {
@@ -486,7 +534,7 @@ public final class MenuBarStatusView: NSView {
     public override func mouseExited(with event: NSEvent) {
         if hoveredSection != nil {
             hoveredSection = nil
-            needsDisplay = true
+            refreshImage()
         }
         MenuBarHoverManager.shared.scheduleHide(delay: 0.15)
     }
