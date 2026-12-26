@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.3.0] - 2026-12-26
+
+### Added
+- **Multi-Row CPU Core Grid in Hover HUD**: Displays all CPU cores across an 8-column grid sorted by core type (`Super`, `Performance`, `Efficiency`, `Standard`) with per-core type indicators (`S`, `P`, `E`, `C`) and a header count legend.
+- **Dynamic Hover HUD Sizing**: Automatically sizes the hover preview panel to fit all CPU core rows without clipping.
+
+### Fixed
+- **Menu Bar Rendering & Multi-Display Support**: Renders menu bar items into a Retina `NSBitmapImageRep`-backed `NSImage` via `statusItem.button` with a properly flipped `NSGraphicsContext` so text renders upright and participates in native menu bar compositing.
+- **Universal 2 Release Build**: Added Xcode's Swift host plugin path (`-plugin-path`) to `build.sh` for `SwiftUIMacros` resolution.
+
+---
+
 ## [1.2.0] - 2026-11-26
 
 ### Added

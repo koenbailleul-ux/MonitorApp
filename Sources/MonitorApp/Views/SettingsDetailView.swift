@@ -309,7 +309,7 @@ public struct SettingsDetailView: View {
                                 .foregroundColor(.secondary)
                         }
                         Spacer()
-                        Text("v1.2.0")
+                        Text("v1.3.0")
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundColor(.secondary)
                     }

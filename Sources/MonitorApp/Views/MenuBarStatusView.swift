@@ -221,11 +221,11 @@ public final class MenuBarStatusView: NSView {
         rep.size = NSSize(width: w, height: h)
         
         NSGraphicsContext.saveGraphicsState()
-        if let ctx = NSGraphicsContext(bitmapImageRep: rep) {
-            NSGraphicsContext.current = ctx
-            let cg = ctx.cgContext
-            cg.translateBy(x: 0, y: h)
-            cg.scaleBy(x: 1, y: -1)
+        if let bitmapCtx = NSGraphicsContext(bitmapImageRep: rep) {
+            let flippedCtx = NSGraphicsContext(cgContext: bitmapCtx.cgContext, flipped: true)
+            flippedCtx.cgContext.translateBy(x: 0, y: h)
+            flippedCtx.cgContext.scaleBy(x: 1, y: -1)
+            NSGraphicsContext.current = flippedCtx
             effectiveAppearance.performAsCurrentDrawingAppearance {
                 drawAllPills()
             }
